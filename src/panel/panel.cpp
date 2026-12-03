@@ -845,7 +845,7 @@ void Panel::DrawCtl(Graphics& g, int id) {
             float r = (drag_ == id || hot) ? 9.f : 8.f;
             g.FillEllipse(&hb, hx - r, cy - r, 2 * r, 2 * r);
             SolidBrush hb2(cAccent);
-            g.FillEllipse(&hb2, hx - 3, cy - 3, 6, 6);
+            g.FillEllipse(&hb2, hx - 3.f, cy - 3.f, 6.f, 6.f);
         }
         break;
     }
@@ -884,7 +884,7 @@ void Panel::DrawPopup(Graphics& g) {
         if ((int)i == hotPopup_ && ok) FillRound(g, row, 6, cFieldHot);
         if ((int)i == c.sel) {
             SolidBrush b(cAccent);
-            g.FillEllipse(&b, row.X + 8, row.Y + 12, 6, 6);
+            g.FillEllipse(&b, row.X + 8.f, row.Y + 12.f, 6.f, 6.f);
         }
         Label(g, c.items[i], RectF(row.X + 22, row.Y, row.Width - 28, row.Height), *fBody_, ok ? cText : cDim);
     }
