@@ -132,7 +132,10 @@ HRESULT Engine::Start() {
     ResetEvent(stopEvt_);
     ResetEvent(stoppedEvt_);
     running_ = true;
-    if (stats_) InterlockedExchange(&stats_->running, 1);
+    if (stats_) {
+        InterlockedExchange(&stats_->xruns, 0);
+        InterlockedExchange(&stats_->running, 1);
+    }
     SetEvent(startEvt_);
     return S_OK;
 }
@@ -214,8 +217,9 @@ HRESULT Engine::OpenStreams(std::wstring& err) {
     }
     const double rate = (double)p_.rate;
     auto hnsToFrames = [&](REFERENCE_TIME h) { return (int32_t)((double)h * rate / 1e7 + 0.5); };
-    int32_t inL = (int32_t)(N_ * (1 + p_.s.inputSafety)) + (useIn_ ? hnsToFrames(capture_.streamLatencyHns) : 0);
-    int32_t outL = (int32_t)N_ + (useOut_ ? hnsToFrames(render_.streamLatencyHns) : 0);
+    const int32_t n = (int32_t)N_;
+    int32_t inL = std::max(n, useIn_ ? hnsToFrames(capture_.streamLatencyHns) : 0) + (int32_t)(N_ * p_.s.inputSafety);
+    int32_t outL = std::max(n, useOut_ ? hnsToFrames(render_.streamLatencyHns) : 0);
     inLat_ = std::max(0, inL + p_.s.latencyOffset);
     outLat_ = std::max(0, outL + p_.s.latencyOffset);
     if (stats_) {
@@ -274,9 +278,9 @@ bool Engine::DrainCapture() {
         if (fl & AUDCLNT_BUFFERFLAGS_SILENT) std::fill(capTmp_.begin(), capTmp_.begin() + samples, 0);
         else DeviceToInt32(data, p_.s.inFmt, samples, capTmp_.data());
         capture_.cap->ReleaseBuffer(nf);
-        if (fl & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY)
+        if ((fl & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY) && warm_ <= 0)
             if (stats_) InterlockedIncrement(&stats_->xruns);
-        if (ring_.Push(capTmp_.data(), nf) > 0)
+        if (ring_.Push(capTmp_.data(), nf) > 0 && warm_ <= 0)
             if (stats_) InterlockedIncrement(&stats_->xruns);
     }
     return true;
@@ -290,6 +294,7 @@ void Engine::Streaming() {
     samplePos_ = 0;
     posSamples_ = 0;
     cpuAvg_ = 0;
+    warm_ = 16;
     for (uint32_t c = 0; c < kMaxChannels; ++c)
         for (int h = 0; h < 2; ++h) {
             if (bufIn_[c][h]) memset(bufIn_[c][h], 0, N * sizeof(int32_t));
@@ -362,7 +367,7 @@ void Engine::Process(uint8_t* renderDst) {
         uint32_t got = ring_.Pop(tmpIn_.data(), N);
         if (got < N) {
             std::fill(tmpIn_.begin() + (size_t)got * p_.s.inCh, tmpIn_.begin() + (size_t)N * p_.s.inCh, 0);
-            if (stats_) InterlockedIncrement(&stats_->xruns);
+            if (stats_ && warm_ <= 0) InterlockedIncrement(&stats_->xruns);
         }
         for (uint32_t c = 0; c < p_.s.inCh && c < kMaxChannels; ++c) {
             if (!inActive_[c]) continue;
@@ -400,6 +405,7 @@ void Engine::Process(uint8_t* renderDst) {
 
     samplePos_ += N;
     bufIdx_ ^= 1;
+    if (warm_ > 0) --warm_;
 
     QueryPerformanceCounter(&t1);
     if (stats_) {

@@ -21,8 +21,8 @@ namespace fa {
 static const GUID CLSID_FifineAmpliAsio = {
     0x7b3c2a51, 0x9d4e, 0x4f6b, {0x8a, 0x12, 0x5e, 0x0f, 0x3c, 0x91, 0xd7, 0xa4}};
 
-constexpr const wchar_t* kDriverName = L"Fifine Ampli 1 ASIO";
-constexpr const char* kDriverNameA = "Fifine Ampli 1 ASIO";
+constexpr const wchar_t* kDriverName = L"11asio";
+constexpr const char* kDriverNameA = "11asio";
 constexpr const wchar_t* kPanelExe = L"FifineAmpliPanel.exe";
 constexpr const wchar_t* kRegKey = L"Software\\FifineAmpliASIO";
 constexpr const wchar_t* kStatsMapName = L"Local\\FifineAmpliASIO.Stats";

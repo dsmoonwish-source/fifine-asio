@@ -1,4 +1,4 @@
-// panel.cpp — control panel for the Fifine Ampli 1 ASIO driver.
+// panel.cpp — control panel for the 11asio driver.
 // Single window, custom-drawn with GDI+, dark and minimal. No external dependencies.
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -37,7 +37,7 @@ static const Color cAccent(255, 122, 162, 255);
 static const Color cOk(255, 91, 214, 160);
 static const Color cBad(255, 255, 107, 107);
 
-static const float kW = 840.f, kH = 656.f; // logical size
+static const float kW = 880.f, kH = 656.f; // logical size
 
 enum Type { T_Toggle, T_Drop, T_Seg, T_Slider, T_Step, T_Button };
 enum Id {
@@ -61,7 +61,7 @@ struct Ctl {
 
 static const uint32_t kRates[6] = {44100, 48000, 88200, 96000, 176400, 192000};
 static const wchar_t* kRateLabels[6] = {L"44.1", L"48", L"88.2", L"96", L"176.4", L"192"};
-static const uint32_t kBufSteps[] = {32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024, 2048};
+static const uint32_t kBufSteps[] = {32, 48, 64, 96, 128, 144, 192, 256, 384, 512, 768, 1024, 2048};
 
 #define WM_TONE_DONE (WM_APP + 1)
 
@@ -266,7 +266,7 @@ void Panel::BuildControls() {
     // Advanced card (y=290)
     const float ay = 290 + 46, ah = 34;
     auto stepper = [&](int id, int row, int mn, int mx, int st) {
-        set(id, T_Step, RectF(x1 + 112, ay + row * ah, 128, 26));
+        set(id, T_Step, RectF(x1 + 132, ay + row * ah, 148, 26));
         c_[id].minv = mn; c_[id].maxv = mx; c_[id].step = st;
     };
     stepper(ID_SAFETY, 0, 0, 4, 1);
@@ -275,17 +275,17 @@ void Panel::BuildControls() {
     stepper(ID_OUTTRIM, 3, -240, 120, 5);
     stepper(ID_INCH, 4, 1, 8, 1);
     stepper(ID_OUTCH, 5, 1, 8, 1);
-    set(ID_PRIO, T_Toggle, RectF(x1 + 202, ay + 6 * ah + 2, 38, 22));
+    set(ID_PRIO, T_Toggle, RectF(x1 + 242, ay + 6 * ah + 2, 38, 22));
     // Buttons (y=598)
     auto button = [&](int id, float x, float w, const wchar_t* t, bool primary) {
         set(id, T_Button, RectF(x, 598, w, 36));
         c_[id].label = t;
         c_[id].primary = primary;
     };
-    button(ID_APPLY, 708, 100, L"Apply", true);
-    button(ID_CHECK, 604, 96, L"Check", false);
-    button(ID_TEST, 484, 112, L"Test tone", false);
-    button(ID_RESET, 404, 72, L"Reset", false);
+    button(ID_APPLY, 748, 100, L"Apply", true);
+    button(ID_CHECK, 644, 96, L"Check", false);
+    button(ID_TEST, 524, 112, L"Test tone", false);
+    button(ID_RESET, 444, 72, L"Reset", false);
 }
 
 std::wstring Panel::StepText(int id, int v) const {
@@ -897,8 +897,15 @@ void Panel::Draw(Graphics& g) {
     g.FillRectangle(&bg, 0.f, 0.f, kW, kH);
 
     // header
-    Label(g, L"Ampli 1", RectF(32, 22, 200, 40), *fTitle_, cText);
-    Label(g, L"ASIO", RectF(142, 30, 80, 24), *fBold_, cAccent);
+    {
+        StringFormat tf(StringFormat::GenericTypographic());
+        tf.SetLineAlignment(StringAlignmentCenter);
+        RectF mb;
+        g.MeasureString(L"11", -1, fTitle_.get(), PointF(0, 0), &tf, &mb);
+        SolidBrush w(cText), a(cAccent);
+        g.DrawString(L"11", -1, fTitle_.get(), RectF(32, 20, 200, 44), &tf, &w);
+        g.DrawString(L"asio", -1, fTitle_.get(), RectF(32 + mb.Width + 1, 20, 300, 44), &tf, &a);
+    }
 
     std::wstring status;
     Color dot = cDim;
@@ -925,8 +932,8 @@ void Panel::Draw(Graphics& g) {
     Card(g, RectF(32, 84, 500, 132), L"DEVICES");
     Card(g, RectF(32, 232, 500, 144), L"SAMPLE RATE  (kHz)  ·  FORMAT");
     Card(g, RectF(32, 392, 500, 180), L"BUFFER SIZE");
-    Card(g, RectF(548, 84, 260, 190), L"LIVE");
-    Card(g, RectF(548, 290, 260, 284), L"ADVANCED");
+    Card(g, RectF(548, 84, 300, 190), L"LIVE");
+    Card(g, RectF(548, 290, 300, 284), L"ADVANCED");
 
     Label(g, L"Input", RectF(32 + 72, 84 + 44, 56, 32), *fBody_, C(ID_INTOG).on ? cText : cDim);
     Label(g, L"Output", RectF(32 + 72, 84 + 86, 56, 32), *fBody_, C(ID_OUTTOG).on ? cText : cDim);
@@ -948,14 +955,16 @@ void Panel::Draw(Graphics& g) {
     }
 
     // live meters
-    Meter(g, 568, 84 + 52, 220, L"IN L", level_[0]);
-    Meter(g, 568, 84 + 80, 220, L"IN R", level_[1]);
-    Meter(g, 568, 84 + 108, 220, L"OUT L", level_[2]);
-    Meter(g, 568, 84 + 136, 220, L"OUT R", level_[3]);
+    Meter(g, 568, 84 + 52, 260, L"IN L", level_[0]);
+    Meter(g, 568, 84 + 80, 260, L"IN R", level_[1]);
+    Meter(g, 568, 84 + 108, 260, L"OUT L", level_[2]);
+    Meter(g, 568, 84 + 136, 260, L"OUT R", level_[3]);
     {
         wchar_t b[96];
-        swprintf(b, 96, L"XRUNS %d      CPU %d%%", xruns_, cpu_);
-        Label(g, b, RectF(568, 84 + 156, 220, 20), *fTiny_, xruns_ > 0 && running_ ? cBad : cDim);
+        swprintf(b, 96, L"XRUNS  %d", xruns_);
+        Label(g, b, RectF(568, 84 + 156, 120, 20), *fTiny_, xruns_ > 0 && running_ ? cBad : cDim);
+        swprintf(b, 96, L"CPU  %d%%", cpu_);
+        Label(g, b, RectF(700, 84 + 156, 128, 20), *fTiny_, cpu_ > 80 && running_ ? cBad : cDim, StringAlignmentFar);
     }
 
     // advanced labels
@@ -963,7 +972,7 @@ void Panel::Draw(Graphics& g) {
                                L"Input channels", L"Output channels", L"Critical priority"};
     const float ay = 290 + 46, ah = 34;
     for (int i = 0; i < 7; ++i)
-        Label(g, names[i], RectF(568, ay + i * ah, 130, 26), *fBody_, cDim);
+        Label(g, names[i], RectF(568, ay + i * ah, 108, 26), *fBody_, cDim);
 
     // bottom status
     {
@@ -1117,7 +1126,7 @@ bool Panel::Create(HINSTANCE inst) {
     AdjustWindowRect(&r, style, FALSE);
     int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
     int ww = r.right - r.left, wh = r.bottom - r.top;
-    hwnd_ = CreateWindowExW(0, wc.lpszClassName, L"Fifine Ampli 1 ASIO", style, (sw - ww) / 2, (sh - wh) / 2, ww, wh,
+    hwnd_ = CreateWindowExW(0, wc.lpszClassName, L"11asio", style, (sw - ww) / 2, (sh - wh) / 2, ww, wh,
                             nullptr, nullptr, inst, this);
     if (!hwnd_) return false;
 

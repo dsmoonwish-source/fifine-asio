@@ -401,7 +401,10 @@ static bool SetStr(HKEY k, const wchar_t* name, const std::wstring& v) {
            ERROR_SUCCESS;
 }
 
+static const wchar_t* kOldAsioKey = L"SOFTWARE\\ASIO\\Fifine Ampli 1 ASIO"; // pre-rename name
+
 STDAPI DllRegisterServer() {
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, kOldAsioKey);
     const std::wstring clsid = ClsidString();
     wchar_t path[MAX_PATH * 2] = {};
     GetModuleFileNameW(g_module, path, (DWORD)(sizeof(path) / sizeof(path[0])));
@@ -430,6 +433,7 @@ STDAPI DllRegisterServer() {
 }
 
 STDAPI DllUnregisterServer() {
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, kOldAsioKey);
     RegDeleteTreeW(HKEY_LOCAL_MACHINE, (L"SOFTWARE\\Classes\\CLSID\\" + ClsidString()).c_str());
     RegDeleteTreeW(HKEY_LOCAL_MACHINE, (std::wstring(L"SOFTWARE\\ASIO\\") + kDriverName).c_str());
     return S_OK;

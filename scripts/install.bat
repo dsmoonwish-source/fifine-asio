@@ -35,11 +35,12 @@ if exist "dist\x86\FifineAmpliASIO.dll" (
   echo Installed 32-bit driver to "%DEST86%"
 )
 
-rem Start-menu shortcut for the control panel
-powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('CommonPrograms')+'\Fifine Ampli ASIO Panel.lnk'); $s.TargetPath='%DEST%\FifineAmpliPanel.exe'; $s.Save()" >nul 2>&1
+rem Start-menu shortcut for the control panel (and drop the pre-rename one)
+del /Q "%ProgramData%\Microsoft\Windows\Start Menu\Programs\Fifine Ampli ASIO Panel.lnk" 2>nul
+powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('CommonPrograms')+'\11asio Panel.lnk'); $s.TargetPath='%DEST%\FifineAmpliPanel.exe'; $s.Save()" >nul 2>&1
 
 echo.
-echo Done. In FL Studio: Options ^> Audio settings ^> choose "Fifine Ampli 1 ASIO".
+echo Done. In FL Studio: Options ^> Audio settings ^> choose "11asio".
 pause
 exit /b 0
 

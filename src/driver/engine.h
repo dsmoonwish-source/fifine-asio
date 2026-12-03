@@ -85,6 +85,7 @@ private:
     HANDLE statsMap_ = nullptr;
     LARGE_INTEGER qpcFreq_{};
     int64_t cpuAvg_ = 0;
+    int warm_ = 0; // blocks after start during which under/overruns are not counted (clocks settling)
 };
 
 } // namespace fa

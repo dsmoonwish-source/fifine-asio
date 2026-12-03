@@ -20,6 +20,7 @@ if exist "%DEST86%\FifineAmpliASIO.dll" (
   del /Q "%DEST86%\FifineAmpliASIO.dll" "%DEST86%\FifineAmpliPanel.exe" 2>nul
   rmdir "%DEST86%" 2>nul
 )
+del /Q "%ProgramData%\Microsoft\Windows\Start Menu\Programs\11asio Panel.lnk" 2>nul
 del /Q "%ProgramData%\Microsoft\Windows\Start Menu\Programs\Fifine Ampli ASIO Panel.lnk" 2>nul
 reg delete "HKCU\Software\FifineAmpliASIO" /f >nul 2>&1
 echo Removed.
